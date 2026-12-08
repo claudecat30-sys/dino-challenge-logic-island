@@ -381,6 +381,7 @@ rt{font-size:.42em;font-weight:500;letter-spacing:0}
 .mrow7>.bk7,.mrow7>b{margin-bottom:calc(var(--u) * .28)}
 .bk7{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u) * .4);height:calc(var(--u) * .4);border-radius:22%;box-shadow:inset 0 calc(var(--u) * -.05) 0 #0003,inset 0 calc(var(--u) * .04) 0 #fff6,0 3px 3px #0004;color:#fff;font-size:calc(var(--u) * .28);line-height:1;text-shadow:0 0 3px #0009;margin-bottom:calc(var(--u) * .06);flex:none}
 .bk7.big{width:calc(var(--u) * .62);height:calc(var(--u) * .62);font-size:calc(var(--u) * .44)}
+.mrow7 .in7{display:inline-flex;margin-bottom:calc(var(--u) * .28)}.mrow7 .mw7{position:relative;z-index:2}.in7 .bk7,.mv7 .bk7,.fin7 .bk7{margin:0}.mv7,.fin7{position:absolute;bottom:calc(var(--u) * .28);transform:translateX(-50%);display:inline-flex;z-index:1}.fin7{z-index:3}
 .bk7.qq7{background:#fff8;border:4px dashed #fff;box-shadow:none;font-weight:800;box-sizing:border-box}
 .mls7{--u:min(24vmin,140px)}.mls7 button{padding:8px;min-width:calc(var(--u) * .78);min-height:calc(var(--u) * .78);display:flex;align-items:center;justify-content:center}
 .mls7 .bk7{margin:0}
@@ -1092,23 +1093,32 @@ function gFill(x){const L=x.boss?pick([1,2]):x.r,[C,W,mn,dn,nb]=[[4,2,4,40,1],[4
 
 /* 7-3 加工機（0: 一台　1: 上色＋變化　2: 上兩次色　3: 三台） */
 const BC7=['#ff5252','#3d9bff','#ffd23f'];
-const bk7=s=>`<span class="bk7 ${s.g?'big':''}" style="background:${s.c<0?'#f1f3f5':BC7[s.c]}">${s.s?'★':''}</span>`;
+const bk7=s=>`<span class="bk7 ${s.g?'big':''}" style="background:${s.c==-2?'conic-gradient(#ff5252 0 33.3%,#ffd23f 0 66.6%,#3d9bff 0)':s.c<0?'#f1f3f5':BC7[s.c]}">${s.s?'★':''}</span>`;
 const mApply=(s,m)=>m<3?{...s,c:m}:m==3?{...s,s:1}:{...s,g:1};
+/* 0: 上色一台　1: 上色＋變化　2: 有顏色的積木＋星星＋變大　3: 上色＋星星＋變大（機器不會互相蓋掉） */
 function gMachine(x){setBg('belt');const L=x.boss?pick([2,3]):x.r,[a,b]=pk3(3,2),ex=pick([3,4]);
- const ms=L==0?[a]:L==1?shuffle([a,ex]):L==2?[a,b]:pick([[a,ex,b],[a,b,ex],[ex,a,b]]);
- const s0={c:-1,s:0,g:0},ans=ms.reduce(mApply,s0),oth=[0,1,2].filter(v=>v!=ans.c),first=ms.find(m=>m<3&&m!=ans.c);
- const cand=L==0?oth.map(v=>({...ans,c:v})):[{...ans,c:first!=null?first:oth[0]},{...ans,s:1-ans.s},{...ans,g:1-ans.g}];
- const ops=shuffle([ans,...cand.slice(0,L==2?2:3)]),wi=ops.indexOf(ans);
- x.stage.innerHTML=`<div class="g4"><div class="mrow7">${bk7(s0)}<b>➜</b>${ms.map(m=>`<span class="mw7"><span class="ml7">${bk7(s0)}<em>➜</em>${bk7(mApply(s0,m))}</span>${I('mc'+m,'mch7')}</span>`).join('')}<b>➜</b><span class="bk7 qq7">?</span></div>
+ const ms=L==0?[a]:L==1?shuffle([a,ex]):L==2?shuffle([3,4]):shuffle([a,3,4]);
+ const s0={c:L==2?b:-1,s:0,g:0},ans=ms.reduce(mApply,s0),oth=[0,1,2].filter(v=>v!=ans.c);
+ const cand=L==0?oth.map(v=>({...ans,c:v})):[{...ans,c:oth[0]},{...ans,s:1-ans.s},{...ans,g:1-ans.g}];
+ const ops=shuffle([ans,...cand.slice(0,3)]),wi=ops.indexOf(ans);
+ const card=m=>m<3?`${bk7({c:-2})}<em>➜</em>${bk7({c:m})}`:`${bk7({c:-1})}<em>➜</em>${bk7(mApply({c:-1,s:0,g:0},m))}`;
+ x.stage.innerHTML=`<div class="g4"><div class="mrow7"><span class="in7">${bk7(s0)}</span><b>➜</b>${ms.map(m=>`<span class="mw7"><span class="ml7">${card(m)}</span>${I('mc'+m,'mch7')}</span>`).join('')}<b>➜</b><span class="bk7 qq7">?</span></div>
  <div class="ans fx mls7">${ops.map((o,i)=>`<button data-i="${i}">${bk7(o)}</button>`).join('')}</div></div>`;
  const row=$('.mrow7',x.stage);x.stage._want=wi;
  relayout=()=>{const f=fit();row.style.bottom=Math.max(f.H-f.Y(632),f.H*.3)+'px';const u=Math.min(f.W*.96/(ms.length+2.3),f.H*.27);row.style.setProperty('--u',u+'px');row.style.setProperty('--lu',u*.62+'px')};const me7=R;let busy7=0;
  relayout();x.say('qg3');
+ /* 積木真的一台一台走過去變樣子 */
+ const belt=(end)=>{const inb=$('.in7',row),qq=$('.qq7',row),ws=$$('.mw7',row),mv=document.createElement('span');mv.className='mv7';let st=s0;mv.innerHTML=bk7(st);row.appendChild(mv);
+  const cx=e=>e.offsetLeft+e.offsetWidth/2,go=(to,ms2)=>{mv.style.transition=`left ${ms2}ms linear`;mv.style.left=to+'px'};
+  mv.style.left=cx(inb)+'px';inb.style.visibility='hidden';let k=0;
+  const stp=()=>{if(R!==me7){mv.remove();return}ws.forEach(w=>w.classList.remove('on7'));
+   if(k==ms.length){go(cx(qq),620);setTimeout(()=>{if(R!==me7)return;mv.remove();qq.style.visibility='hidden';const fin=document.createElement('span');fin.className='fin7';fin.innerHTML=bk7(ans);fin.style.left=cx(qq)+'px';row.appendChild(fin);try{fin.animate([{transform:'translateX(-50%) scale(1.6)'},{transform:'translateX(-50%) scale(1)'}],{duration:380,easing:'ease-out'})}catch(e){}end(()=>{fin.remove();qq.style.visibility='';inb.style.visibility=''})},660);return}
+   const w=ws[k];go(cx(w),700);setTimeout(()=>{if(R!==me7)return;w.classList.add('on7');bounce(w);sfx.step(k+1);st=mApply(st,ms[k]);mv.innerHTML=bk7(st);k++;setTimeout(stp,520)},720)};
+  requestAnimationFrame(()=>requestAnimationFrame(stp))};
  $$('.mls7 button',x.stage).forEach(b=>b.onclick=()=>{
   if(busy7)return;
-  if(+b.dataset.i==wi){busy7=1;$$('.mls7 button',x.stage).forEach(e=>e.classList.remove('hint'));b.classList.add('ok');sfx.tap();const ws=$$('.mw7',row);let k=0;
-   const stp=()=>{if(R!==me7)return;ws.forEach(w=>w.classList.remove('on7'));if(k==ms.length){$('.qq7',row).outerHTML=bk7(ans);x.done();return}ws[k].classList.add('on7');bounce(ws[k]);sfx.step(k+1);k++;setTimeout(stp,520)};stp()}
-  else{shake(b);if(x.miss()>=2)$(`.mls7 [data-i="${wi}"]`,x.stage).classList.add('hint')}})}
+  if(+b.dataset.i==wi){busy7=1;$$('.mls7 button',x.stage).forEach(e=>e.classList.remove('hint'));b.classList.add('ok');sfx.tap();belt(()=>x.done())}
+  else{shake(b);if(x.miss()>=2){busy7=1;belt(undo=>setTimeout(()=>{if(R!==me7)return;undo();busy7=0;$(`.mls7 [data-i="${wi}"]`,x.stage).classList.add('hint')},1500))}}})}
 
 /* 7-4 抓錯誤（0–1: 放錯一層　2: 兩層顛倒　3: 都有可能） */
 function gBug(x){setBg('check');const L=x.boss?pick([2,3]):x.r,tg=mkRecipe([1,2,3,3][L]),n=tg.length,mine=tg.slice();let bad;
